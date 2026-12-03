@@ -1,0 +1,73 @@
+substitutions:
+  _REGION: asia-south1
+  _REPO: asuvath-lab-repo
+  _IMAGE: ci-lab
+  _PY_IMAGE: python:3.13-slim-trixie
+  _SBOM_BUCKET: gs://asuvath-lab-bucket
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1200s
+
+steps:
+  # 1. TEST
+  - id: test
+    name: ${_PY_IMAGE}
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+        pytest -q
+
+  # 2. BUILD (local only, nothing is pushed yet)
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --platform=linux/amd64
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:$COMMIT_SHA
+      - .
+    waitFor: ['test']
+
+  - id: export-image
+    name: gcr.io/cloud-builders/docker
+    args:
+      - save
+      - -o
+      - /workspace/image.tar
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:$COMMIT_SHA
+    waitFor: ['build']
+
+  # 3. SCAN (the gate: fails the build on a fixable HIGH or CRITICAL)
+  - id: scan
+    name: aquasec/trivy:0.76.2
+    args:
+      - image
+      - --input=/workspace/image.tar
+      - --severity=HIGH,CRITICAL
+      - --ignore-unfixed
+      - --exit-code=1
+      - --no-progress
+    waitFor: ['export-image']
+
+  # 4. SBOM (only runs if the scan passed)
+  - id: sbom
+    name: aquasec/trivy:0.76.2
+    args:
+      - image
+      - --input=/workspace/image.tar
+      - --format=spdx-json
+      - --output=/workspace/sbom.spdx.json
+    waitFor: ['scan']
+
+# 5. PUSH: Cloud Build pushes these only if every step above succeeded
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_IMAGE}:$COMMIT_SHA
+
+artifacts:
+  objects:
+    location: ${_SBOM_BUCKET}/$COMMIT_SHA/
+    paths: ['/workspace/sbom.spdx.json']
