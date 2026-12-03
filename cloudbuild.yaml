@@ -71,3 +71,5 @@ artifacts:
   objects:
     location: ${_SBOM_BUCKET}/$COMMIT_SHA/
     paths: ['/workspace/sbom.spdx.json']
+
+#####Updated#####
