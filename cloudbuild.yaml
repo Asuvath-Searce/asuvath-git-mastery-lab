@@ -48,7 +48,7 @@ steps:
       - image
       - --input=/workspace/image.tar
       - --severity=HIGH,CRITICAL
-      - --ignore-unfixed
+#      - --ignore-unfixed
       - --exit-code=1
       - --no-progress
     waitFor: ['export-image']
@@ -71,5 +71,3 @@ artifacts:
   objects:
     location: ${_SBOM_BUCKET}/$COMMIT_SHA/
     paths: ['/workspace/sbom.spdx.json']
-
-#####Updated#####
