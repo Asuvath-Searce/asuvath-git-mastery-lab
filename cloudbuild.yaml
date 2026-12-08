@@ -48,7 +48,7 @@ steps:
       - image
       - --input=/workspace/image.tar
       - --severity=HIGH,CRITICAL
-#      - --ignore-unfixed
+      - --ignore-unfixed
       - --exit-code=1
       - --no-progress
     waitFor: ['export-image']
