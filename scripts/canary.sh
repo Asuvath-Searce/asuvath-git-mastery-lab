@@ -2,15 +2,16 @@
 set -euo pipefail
 
 : "${PROJECT_ID:?}" "${REGION:?}" "${SERVICE:?}" "${IMAGE:?}" "${RUNTIME_SA:?}"
+: "${DEPLOYER_SA:?DEPLOYER_SA must be set}"                      # <<< MOVED to the top, so it fails fast
 OBSERVE_SECONDS="${OBSERVE_SECONDS:-120}"
 MAX_ERROR_PCT="${MAX_ERROR_PCT:-5}"
 MIN_REQUESTS="${MIN_REQUESTS:-10}"
 FAIL_RATE="${FAIL_RATE:-0}"
 
-describe() { gcloud run services describe "$SERVICE" --region "$REGION" --format=json; }
+val() { gcloud run services describe "$SERVICE" --region "$REGION" --format="value($1)"; }
 
-# The revision currently serving 100% is what we roll back to
-PREV_REV=$(describe | python3 -c "import sys,json; t=json.load(sys.stdin)['status']['traffic']; print([x['revisionName'] for x in t if x.get('percent',0)==100][0])")
+PREV_REV=$(val 'status.traffic[0].revisionName')                 
+[ -n "$PREV_REV" ] || { echo "No stable revision found"; exit 1; }   
 echo "Stable revision: $PREV_REV"
 
 rollback() {
@@ -26,14 +27,14 @@ gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" \
   --no-traffic --tag canary \
   --set-env-vars "APP_ENV=prod,FAIL_RATE=$FAIL_RATE" --quiet
 
-NEW_REV=$(describe | python3 -c "import sys,json; print(json.load(sys.stdin)['status']['latestCreatedRevisionName'])")
-SERVICE_URL=$(describe | python3 -c "import sys,json; print(json.load(sys.stdin)['status']['url'])")
-CANARY_URL=$(describe | python3 -c "import sys,json; t=json.load(sys.stdin)['status']['traffic']; print([x['url'] for x in t if x.get('tag')=='canary'][0])")
-: "${DEPLOYER_SA:?DEPLOYER_SA must be set}"
+NEW_REV=$(val 'status.latestCreatedRevisionName')                
+SERVICE_URL=$(val 'status.url')                                  
+CANARY_URL="https://canary---${SERVICE_URL#https://}"            
 TOKEN=$(gcloud auth print-identity-token \
   --impersonate-service-account="$DEPLOYER_SA" \
   --audiences="$SERVICE_URL" --include-email)
 echo "New revision: $NEW_REV"
+echo "Canary URL: $CANARY_URL"                                   
 
 # 2. Smoke-test the tagged URL (no production traffic yet)
 curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/health" || rollback "smoke test failed"
