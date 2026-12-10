@@ -7,6 +7,6 @@ def test_home():
     assert r.status_code == 200
 
 def test_health():
-    r = app.test_client().get("/healthz")
+    r = app.test_client().get("/health")
     assert r.status_code == 200
     assert r.data == b"ok"

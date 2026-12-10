@@ -6,7 +6,7 @@ echo "SERVICE=$SERVICE URL=[$URL]"
 TOKEN=$(gcloud auth print-identity-token \
   --impersonate-service-account="$DEPLOYER_SA" \
   --audiences="$URL" --include-email)
-curl -sS -i -H "Authorization: Bearer $TOKEN" "$URL/healthz"
-curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/healthz"
+curl -sS -i -H "Authorization: Bearer $TOKEN" "$URL/health"
+curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/health"
 curl -fsS -H "Authorization: Bearer $TOKEN" "$URL/"
 echo "Smoke test passed for $SERVICE"
