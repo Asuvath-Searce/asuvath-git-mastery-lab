@@ -25,7 +25,7 @@ steps:
   - id: smoke-dev
     name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
     entrypoint: bash
-    env: ['REGION=${_REGION}']
+    env: ['REGION=${_REGION}', 'DEPLOYER_SA=deployer-nonprod@sowndharyaproject.iam.gserviceaccount.com']
     args: [scripts/smoke.sh, app-dev]
 
   - id: deploy-staging
@@ -38,5 +38,5 @@ steps:
   - id: smoke-staging
     name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
     entrypoint: bash
-    env: ['REGION=${_REGION}']
+    env: ['REGION=${_REGION}', 'DEPLOYER_SA=deployer-nonprod@sowndharyaproject.iam.gserviceaccount.com']
     args: [scripts/smoke.sh, app-staging]

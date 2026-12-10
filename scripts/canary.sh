@@ -29,7 +29,10 @@ gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" \
 NEW_REV=$(describe | python3 -c "import sys,json; print(json.load(sys.stdin)['status']['latestCreatedRevisionName'])")
 SERVICE_URL=$(describe | python3 -c "import sys,json; print(json.load(sys.stdin)['status']['url'])")
 CANARY_URL=$(describe | python3 -c "import sys,json; t=json.load(sys.stdin)['status']['traffic']; print([x['url'] for x in t if x.get('tag')=='canary'][0])")
-TOKEN=$(gcloud auth print-identity-token --audiences="$SERVICE_URL")
+: "${DEPLOYER_SA:?DEPLOYER_SA must be set}"
+TOKEN=$(gcloud auth print-identity-token \
+  --impersonate-service-account="$DEPLOYER_SA" \
+  --audiences="$SERVICE_URL" --include-email)
 echo "New revision: $NEW_REV"
 
 # 2. Smoke-test the tagged URL (no production traffic yet)
