@@ -26,6 +26,7 @@ steps:
       - IMAGE=${_IMAGE}
       - RUNTIME_SA=${_RUNTIME_SA}
       - FAIL_RATE=${_FAIL_RATE}
+      - DEPLOYER_SA=deployer-prod@sowndharyaproject.iam.gserviceaccount.com
       - OBSERVE_SECONDS=120
       - MAX_ERROR_PCT=5
       - MIN_REQUESTS=10
