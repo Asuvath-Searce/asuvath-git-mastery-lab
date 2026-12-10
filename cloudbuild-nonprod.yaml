@@ -1,0 +1,42 @@
+substitutions:
+  _REGION: asia-south1
+  _IMAGE: ""
+  _RUNTIME_SA: app-runtime-sa@sowndharyaproject.iam.gserviceaccount.com
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 900s
+
+steps:
+  - id: require-digest
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
+    entrypoint: bash
+    env: ['IMAGE=${_IMAGE}']
+    args: ['-c', 'case "$$IMAGE" in *@sha256:*) echo "digest ok";; *) echo "IMAGE must be pinned by digest"; exit 1;; esac']
+
+  - id: deploy-dev
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
+    entrypoint: gcloud
+    args: [run, deploy, app-dev, '--image=${_IMAGE}', '--region=${_REGION}',
+           '--service-account=${_RUNTIME_SA}', '--no-allow-unauthenticated',
+           '--set-env-vars=APP_ENV=dev', '--max-instances=2', '--quiet']
+
+  - id: smoke-dev
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
+    entrypoint: bash
+    env: ['REGION=${_REGION}']
+    args: [scripts/smoke.sh, app-dev]
+
+  - id: deploy-staging
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
+    entrypoint: gcloud
+    args: [run, deploy, app-staging, '--image=${_IMAGE}', '--region=${_REGION}',
+           '--service-account=${_RUNTIME_SA}', '--no-allow-unauthenticated',
+           '--set-env-vars=APP_ENV=staging', '--max-instances=2', '--quiet']
+
+  - id: smoke-staging
+    name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
+    entrypoint: bash
+    env: ['REGION=${_REGION}']
+    args: [scripts/smoke.sh, app-staging]
