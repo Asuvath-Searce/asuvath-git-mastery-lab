@@ -10,7 +10,7 @@ def home():
         return "simulated failure\n", 500
     return f"Hello from {os.environ.get('APP_ENV', 'local')} (uid={os.getuid()})\n"
 
-@app.route("/healthz")
+@app.route("/health")
 def health():
     return "ok", 200
 

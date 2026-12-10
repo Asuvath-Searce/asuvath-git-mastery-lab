@@ -36,7 +36,7 @@ TOKEN=$(gcloud auth print-identity-token \
 echo "New revision: $NEW_REV"
 
 # 2. Smoke-test the tagged URL (no production traffic yet)
-curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/healthz" || rollback "smoke test failed"
+curl -fsS -H "Authorization: Bearer $TOKEN" "$CANARY_URL/health" || rollback "smoke test failed"
 
 # 3. Canary steps
 for PCT in 10 50 100; do
