@@ -16,6 +16,7 @@ steps:
     name: gcr.io/google.com/cloudsdktool/google-cloud-cli:595.0.0
     entrypoint: gcloud
     args:
+      - beta
       - container
       - binauthz
       - attestations
